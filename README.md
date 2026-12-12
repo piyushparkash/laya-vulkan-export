@@ -5,7 +5,7 @@ ModernBERT-based decision model) running with full GPU delegation on real Androi
 [PyTorch ExecuTorch](https://github.com/pytorch/executorch)'s Vulkan backend -- including on
 GPUs that don't support `storageBuffer8BitAccess`, where the export otherwise fails outright.
 
-Compiled `.pte` model files are at [the matching HF model repo](#) (link once uploaded).
+Compiled `.pte` model files are at [killbanhar/laya-vulkan-export](https://huggingface.co/killbanhar/laya-vulkan-export) on Hugging Face.
 
 ## Results
 
