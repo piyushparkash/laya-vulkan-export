@@ -109,6 +109,11 @@ Two independent, complementary fixes:
 Together: 62/63 partitions still delegate to the GPU, model loads and runs correctly on hardware
 lacking `storageBuffer8BitAccess`.
 
+Fix (1) has been upstreamed: [huggingface/transformers#52034](https://github.com/huggingface/transformers/pull/52034).
+`patches/modeling_modernbert.patch` reflects the exact version in that PR (guarded to 4D tensors
+only, so it doesn't affect FlashAttention-2's unrelated 2D mask) -- once merged, that patch step
+won't be needed on a recent enough `transformers` install.
+
 ## Applying this
 
 1. Build/clone ExecuTorch at or after commit `2512896c` (has the Mali barrier-bug fix).
