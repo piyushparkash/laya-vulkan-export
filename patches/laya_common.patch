@@ -1,0 +1,33 @@
+--- C:/Users/Piyush/AppData/Local/Temp/claude/site-packages-common.py.bak_20261212_183909	2026-12-12 18:39:09.173738600 +0530
++++ D:/www/homeassistant/scratch/executorch-env/lib/site-packages/laya/common.py	2026-12-12 18:39:20.683799000 +0530
+@@ -621,7 +621,12 @@
+             h = h.detach()
+         h = h + self.type_emb(qtype)[:, None, :]
+         if self.head is not None:
+-            pad = ~attention_mask.bool()
++            # Additive float mask instead of a bool key_padding_mask: a shared bool
++            # tensor here resolves to Vulkan buffer storage, which GPUs lacking
++            # storageBuffer8BitAccess (e.g. Qualcomm Adreno 619) reject outright.
++            # nn.TransformerEncoderLayer accepts a FloatTensor src_key_padding_mask
++            # added directly to attention scores -- same masking effect, no bool.
++            pad = (1.0 - attention_mask.to(dtype=h.dtype)) * -1e4
+             for layer in self.head.layers:
+                 if self.head_checkpointing and self.training and torch.is_grad_enabled():
+                     # Non-reentrant checkpointing also trains the head when its input
+@@ -632,10 +637,14 @@
+         idx = marker_pos.clamp(min=0)[:, :, None].expand(-1, -1, h.size(-1))
+         m = torch.gather(h, 1, idx)
+         logits = self.scorer(m).squeeze(-1).float()
+-        logits = logits.masked_fill(~marker_mask, -1e4)
++        # Additive float mask, same reasoning as `pad` above: avoids a shared bool
++        # tensor (marker_mask/~marker_mask) that would otherwise need Vulkan buffer
++        # storage unsupported on some GPUs.
++        marker_mask_f = marker_mask.to(dtype=logits.dtype)
++        logits = logits + (1.0 - marker_mask_f) * -1e4
+ 
+         p = torch.softmax(logits.detach(), -1)
+-        k = marker_mask.sum(-1).clamp(min=2).float()
++        k = marker_mask_f.sum(-1).clamp(min=2).float()
+         ent = -(p * torch.log(p.clamp_min(1e-9))).sum(-1) / torch.log(k)
+         if p.size(-1) >= 2:
+             top2 = p.topk(2, -1).values
